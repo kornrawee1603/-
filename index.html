@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>มื้อนี้กินอะไรดี</title>
+    <!-- ใช้ฟอนต์ Prompt เพื่อให้ตัวหนังสือไทยดูทันสมัยและอ่านง่าย -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+        
+        /* ซ่อนลูกศรขึ้นลงในช่อง input type="number" ให้ดูสะอาดตา */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        
+        @keyframes scaleUp {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-scale {
+            animation: scaleUp 0.4s ease-out forwards;
+        }
+
+        /* เอฟเฟกต์ตอนสุ่ม */
+        .shuffling {
+            filter: blur(1px);
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen py-8 px-4 flex justify-center">
+
+    <!-- Main Card Container -->
+    <main class="w-full max-w-md bg-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 overflow-hidden relative">
+        
+        <!-- Header -->
+        <div class="px-8 pt-8 pb-4">
+            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">มื้อนี้กินอะไรดี? 🍲</h1>
+            <p class="text-slate-500 text-sm mt-1">สุ่มเมนูอาหาร & จัดการงบรายสัปดาห์</p>
+        </div>
+
+        <!-- How to Use (ซ่อน/แสดงได้ เพื่อความสะอาดของ UI) -->
+        <div class="px-8 mb-4">
+            <details class="bg-slate-50 rounded-2xl p-4 text-sm text-slate-600 border border-slate-100 cursor-pointer group">
+                <summary class="font-medium text-slate-700 outline-none flex items-center justify-between">
+                    <span>💡 วิธีใช้งานแอปนี้</span>
+                    <span class="group-open:rotate-180 transition-transform duration-300">▼</span>
+                </summary>
+                <ul class="list-disc list-inside mt-3 space-y-1 text-slate-500">
+                    <li>ตั้งค่างบประมาณที่ต้องการในช่อง <b>"งบสัปดาห์นี้"</b></li>
+                    <li>เพิ่มชื่อเมนูอาหารและราคาในกล่องด้านล่าง</li>
+                    <li>กดปุ่ม <b>"สุ่มเมนูเลย!"</b> ระบบจะเลือกอาหารและหักเงินอัตโนมัติ</li>
+                </ul>
+            </details>
+        </div>
+
+        <div class="px-8 pb-8 space-y-6">
+            
+            <!-- 1. Budget Section -->
+            <section class="bg-emerald-50 rounded-3xl p-6 border border-emerald-100 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-100 rounded-full blur-3xl -mr-10 -mt-10 opacity-50"></div>
+                
+                <!-- Input งบประมาณ (แทนที่ Slider) -->
+                <div class="relative z-10 flex items-center justify-between bg-white/60 backdrop-blur-sm px-4 py-2 rounded-xl mb-4 border border-emerald-100/50">
+                    <label for="budget-input" class="text-sm font-medium text-emerald-800 whitespace-nowrap">งบสัปดาห์นี้:</label>
+                    <div class="flex items-center ml-3 w-full">
+                        <input 
+                            type="number" id="budget-input" value="1500" min="0"
+                            class="bg-transparent text-right w-full text-emerald-900 font-bold focus:outline-none placeholder-emerald-300"
+                            placeholder="ระบุยอดเงิน..."
+                        >
+                        <span class="text-emerald-700 font-medium ml-2">฿</span>
+                    </div>
+                </div>
+
+                <!-- แสดงงบที่เหลือ -->
+                <div class="relative z-10 text-center mt-2">
+                    <h3 class="text-xs font-semibold text-emerald-700/70 uppercase tracking-widest mb-1">ยอดเงินคงเหลือ</h3>
+                    <p id="remaining-budget" class="text-5xl font-bold text-emerald-600 transition-colors duration-300">
+                        1500<span class="text-2xl ml-1 text-emerald-500/50">฿</span>
+                    </p>
+                </div>
+            </section>
+
+            <!-- 2. Randomizer Result Box -->
+            <section id="result-container" class="hidden bg-slate-800 text-white rounded-3xl p-6 text-center shadow-lg relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 pointer-events-none"></div>
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-widest mb-2 relative z-10">เมนูที่ได้คือ!</p>
+                <h3 id="result-text" class="text-2xl font-bold text-white relative z-10 mb-1"></h3>
+                <p id="result-price" class="text-emerald-400 font-semibold relative z-10"></p>
+            </section>
+
+            <!-- 3. Add Food Form -->
+            <section>
+                <div class="flex justify-between items-end mb-3">
+                    <h3 class="font-semibold text-slate-800">ลิสต์เมนูอาหาร</h3>
+                    <span id="item-count" class="text-xs font-medium bg-slate-100 text-slate-500 py-1 px-2 rounded-full">4 รายการ</span>
+                </div>
+                
+                <form id="add-form" class="flex gap-2">
+                    <input 
+                        type="text" id="food-name" placeholder="ชื่อเมนู..." required 
+                        class="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
+                    >
+                    <input 
+                        type="number" id="food-price" placeholder="ราคา ฿" required min="1" 
+                        class="w-24 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
+                    >
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 rounded-xl transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:ring-offset-1">
+                        เพิ่ม
+                    </button>
+                </form>
+            </section>
+
+            <!-- 4. Food List -->
+            <section>
+                <ul id="food-list" class="space-y-2 max-h-48 overflow-y-auto pr-2 scrollbar-thin">
+                    <!-- JavaScript will inject list items here -->
+                </ul>
+            </section>
+
+            <!-- 5. Action Button -->
+            <section class="pt-2">
+                <button 
+                    id="random-btn" 
+                    class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-4 px-6 rounded-2xl shadow-xl shadow-slate-900/10 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 group"
+                >
+                    <span class="text-xl group-hover:rotate-12 transition-transform duration-300">🎲</span> 
+                    สุ่มเมนูเลย!
+                </button>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // --- State Management ---
+        let state = {
+            totalBudget: 1500,
+            spentAmount: 0,
+            foodItems: [
+                { id: 1, name: "กะเพราหมูกรอบ ร้านถุงเงิน", price: 60 },
+                { id: 2, name: "บะหมี่แห้ง ร้านก๋วยเตี๋ยวหมูล้น", price: 50 },
+                { id: 3, name: "มาม่าต้มยำ มาม่า&มันบด", price: 45 },
+                { id: 4, name: "หมูปิ้งกระทิสด 5 ไม้", price: 50 }
+            ]
+        };
+
+        // --- DOM Elements ---
+        const els = {
+            budgetInput: document.getElementById('budget-input'),
+            remainingBudget: document.getElementById('remaining-budget'),
+            addForm: document.getElementById('add-form'),
+            foodName: document.getElementById('food-name'),
+            foodPrice: document.getElementById('food-price'),
+            foodList: document.getElementById('food-list'),
+            itemCount: document.getElementById('item-count'),
+            randomBtn: document.getElementById('random-btn'),
+            resultContainer: document.getElementById('result-container'),
+            resultText: document.getElementById('result-text'),
+            resultPrice: document.getElementById('result-price')
+        };
+
+        // --- Core Functions ---
+        
+        function updateBudgetUI() {
+            const remaining = state.totalBudget - state.spentAmount;
+            
+            // Logic เปลี่ยนสีตัวแดงถ้างบเหลือน้อยกว่า 20%
+            const isLowBudget = remaining < (state.totalBudget * 0.2);
+            const colorClass = isLowBudget ? 'text-red-500' : 'text-emerald-600';
+            const currencyColorClass = isLowBudget ? 'text-red-300' : 'text-emerald-500/50';
+            
+            els.remainingBudget.innerHTML = `${remaining}<span class="text-2xl ml-1 ${currencyColorClass}">฿</span>`;
+            els.remainingBudget.className = `text-5xl font-bold transition-colors duration-300 ${colorClass}`;
+        }
+
+        function renderFoodList() {
+            els.foodList.innerHTML = '';
+            els.itemCount.textContent = `${state.foodItems.length} รายการ`;
+            
+            if (state.foodItems.length === 0) {
+                els.foodList.innerHTML = '<li class="text-center text-slate-400 text-sm py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">ยังไม่มีเมนูอาหาร<br>ลองพิมพ์เพิ่มด้านบนเลย!</li>';
+                return;
+            }
+
+            state.foodItems.forEach(item => {
+                const li = document.createElement('li');
+                li.className = "flex justify-between items-center bg-white border border-slate-100 rounded-xl p-3 shadow-sm hover:border-slate-200 transition-all";
+                
+                li.innerHTML = `
+                    <div class="flex-1 overflow-hidden">
+                        <p class="font-medium text-slate-700 text-sm truncate">${item.name}</p>
+                        <p class="text-xs text-indigo-500 font-medium mt-0.5">${item.price} ฿</p>
+                    </div>
+                    <button onclick="deleteFood(${item.id})" class="text-slate-300 hover:text-red-500 p-2 rounded-lg transition-colors ml-2 focus:outline-none" title="ลบรายการ">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                `;
+                els.foodList.appendChild(li);
+            });
+        }
+
+        window.deleteFood = function(id) {
+            state.foodItems = state.foodItems.filter(item => item.id !== id);
+            renderFoodList();
+        };
+
+        // --- Event Listeners ---
+
+        // จัดการเมื่อพิมพ์ตัวเลขในช่องงบประมาณ
+        els.budgetInput.addEventListener('input', (e) => {
+            const val = e.target.value;
+            state.totalBudget = val === '' ? 0 : parseInt(val);
+            updateBudgetUI();
+        });
+
+        // จัดการการเพิ่มเมนูอาหาร
+        els.addForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const name = els.foodName.value.trim();
+            const price = parseInt(els.foodPrice.value);
+            
+            if (name && price > 0) {
+                state.foodItems.push({
+                    id: Date.now(),
+                    name: name,
+                    price: price
+                });
+                
+                els.foodName.value = '';
+                els.foodPrice.value = '';
+                els.foodName.focus();
+                
+                renderFoodList();
+            }
+        });
+
+        // จัดการปุ่มสุ่มอาหาร
+        els.randomBtn.addEventListener('click', () => {
+            if (state.foodItems.length === 0) {
+                alert("รายการอาหารว่างเปล่า เพิ่มเมนูก่อนนะครับ!");
+                return;
+            }
+
+            const remaining = state.totalBudget - state.spentAmount;
+            
+            // หาเมนูที่ราคาไม่เกินงบที่เหลือ
+            const affordableItems = state.foodItems.filter(item => item.price <= remaining);
+            
+            if (affordableItems.length === 0) {
+                alert("งบไม่พอสำหรับเมนูใดเลยในลิสต์!");
+                return;
+            }
+
+            // ซ่อนกล่องผลลัพธ์เก่า (ถ้ามี) ก่อนสุ่มใหม่
+            els.resultContainer.classList.add('hidden');
+            els.resultContainer.classList.remove('animate-scale');
+            
+            // ทำให้ปุ่มกระพริบ/เปลี่ยนสไตล์ชั่วคราวเพื่อความรู้สึกเหมือนกำลังคิด
+            const originalBtnText = els.randomBtn.innerHTML;
+            els.randomBtn.innerHTML = "กำลังสุ่ม... ⏳";
+            els.randomBtn.disabled = true;
+            els.randomBtn.classList.add('opacity-80');
+
+            // หน่วงเวลาสุ่มเล็กน้อยให้ดูมีลูกเล่น (500ms)
+            setTimeout(() => {
+                // สุ่มจากรายการที่จ่ายไหว
+                const randomIndex = Math.floor(Math.random() * affordableItems.length);
+                const selectedFood = affordableItems[randomIndex];
+
+                // อัปเดต State และ UI
+                state.spentAmount += selectedFood.price;
+                updateBudgetUI();
+                
+                // แสดงผลลัพธ์
+                els.resultText.textContent = selectedFood.name;
+                els.resultPrice.textContent = `หักงบไป ${selectedFood.price} ฿`;
+                
+                els.resultContainer.classList.remove('hidden');
+                els.resultContainer.classList.add('animate-scale');
+
+                // คืนค่าปุ่ม
+                els.randomBtn.innerHTML = originalBtnText;
+                els.randomBtn.disabled = false;
+                els.randomBtn.classList.remove('opacity-80');
+            }, 600);
+        });
+
+        // --- Initialization ---
+        els.budgetInput.value = state.totalBudget; // ตั้งค่าเริ่มต้นให้ตรงกับ State
+        updateBudgetUI();
+        renderFoodList();
+    </script>
+</body>
+</html>
